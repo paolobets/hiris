@@ -1,5 +1,31 @@
 # HIRIS — Changelog
 
+## [3.83.2] — HIRIS si avvia anche con le librerie nuove (2026-12-29)
+
+### Perché
+
+L'add-on si costruisce in casa e prende le librerie del giorno. Dal 30/11 una di queste, `httpx2`,
+rifiuta il timeout che HIRIS le passava: con OpenAI, OpenRouter o Ollama configurati, un add-on
+ricostruito non si sarebbe avviato.
+
+### Fixed
+
+- **HIRIS si avvia anche con `httpx2` dalla 2.17.0 in poi.** Il timeout prende il tipo che la
+  libreria di OpenAI dichiara. Provato con le versioni di oggi e con le più vecchie ammesse.
+- **Il collegamento con Home Assistant si chiude sempre quando glielo si chiede.** Su Python 3.11 una
+  chiusura arrivata insieme a una risposta andava persa, e le prove restavano appese per sei ore.
+  L'add-on in casa usa Python 3.13, dove il difetto non si presenta.
+
+### Changed
+
+- **La CLI del ponte passa dalla 2.1.316 alla 2.1.358.** Provata con il modello vero: strumenti,
+  turno semplice e risposta fermata al tetto si leggono come prima.
+- **`cryptography` passa alla 51**, che verifica le firme dei canali esterni.
+
+### Security
+
+- `jsdom` 29, usata solo nelle prove: `npm audit` passa da tre vulnerabilità a nessuna.
+
 ## [3.83.1] — Un'integrazione spenta non resta fra le notifiche (2026-11-06)
 
 ### Perché
