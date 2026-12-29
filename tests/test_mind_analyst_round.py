@@ -166,7 +166,11 @@ async def test_un_giorno_RIFATTO_rifa_l_analisi(casa):
     app, store, modello = casa
     await analyst_round.analyst_round(app)
 
-    store.replace_report("2026-09-16", _resoconto("2026-09-16"))
+    # L'istante si dichiara: l'orologio di Windows avanza a scatti, e due
+    # scritture nello stesso scatto avrebbero lo stesso fondamento (la prova
+    # e' stata rossa cosi' il 29/12/2026, una volta, sulla 3.11).
+    dopo = dict(store.report_stamps())["2026-09-16"] + 1
+    store.replace_report("2026-09-16", _resoconto("2026-09-16"), when_ts=dopo)
 
     await analyst_round.analyst_round(app)
     assert len(modello.chiamate) == 2, "un giorno rifatto non ha fatto rifare l'analisi"

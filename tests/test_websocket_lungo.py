@@ -144,6 +144,39 @@ async def test_ws_ready_si_accende_alla_conferma_e_si_spegne_alla_caduta():
 
 
 @pytest.mark.asyncio
+async def test_la_chiusura_arrivata_insieme_a_una_risposta_ferma_il_ciclo():
+    """Una cancellazione che arriva nello stesso istante di un messaggio non
+    si perde. In Python 3.11 `asyncio.wait_for` la inghiotte quando la
+    risposta e' gia' pronta (misurato il 29/12/2026: persa sulla 3.11.18, non
+    sulla 3.13.18): il ciclo ripartiva per sempre, e la CI restava appesa
+    sei ore.
+
+    Mutazione: rimettere `asyncio.wait_for` in `_authenticate` -- rossa sulla
+    3.11."""
+    class Socket:
+        def __init__(self):
+            self.answers = asyncio.Queue()
+
+        async def receive_json(self):
+            return await self.answers.get()
+
+        async def send_json(self, _message):
+            return None
+
+    client, _ = _client()
+    socket = Socket()
+    task = asyncio.create_task(client._authenticate(socket))
+    await _settle()
+    # La prima risposta e' pronta, la seconda non arrivera' mai: chi perde la
+    # cancellazione resta ad aspettarla.
+    socket.answers.put_nowait({"type": "auth_required"})
+    await asyncio.sleep(0)
+    task.cancel()
+    await asyncio.wait([task], timeout=CAP_S)
+    assert task.cancelled()
+
+
+@pytest.mark.asyncio
 async def test_ws_ready_aspetta_la_conferma_dell_iscrizione_agli_stati():
     """Senza la conferma di Home Assistant `ws_ready` resta spento: la
     connessione e' aperta, ma l'iscrizione non e' ancora sicura."""

@@ -29,6 +29,9 @@ concurrency:
 jobs:
   pytest:
     name: pytest (python ${{ matrix.python-version }})
+    # La suite ci mette 3-5 minuti (misurato fra il 28/10 e il 28/12/2026).
+    # Senza tetto una prova appesa durava sei ore e finiva «annullata», non rossa.
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

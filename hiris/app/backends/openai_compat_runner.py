@@ -490,7 +490,7 @@ class OpenAICompatRunner:
         """Rifa' il client con un nuovo timeout.
 
         E' l'unico valore di questa fetta che non si puo' leggere al momento
-        dell'uso: `AsyncOpenAI` cuoce `_httpx.Timeout(...)` nel client alla
+        dell'uso: `AsyncOpenAI` cuoce il suo `Timeout` nel client alla
         costruzione. Rifarlo e' a costo locale (nessuna connessione viene
         aperta finche' non parte una richiesta), e la sola alternativa --
         dichiarare questo campo «solo al riavvio» -- rimetterebbe in pagina la
@@ -516,7 +516,12 @@ class OpenAICompatRunner:
         # lettura del 07/10/2026).
         self._client = _openai.AsyncOpenAI(
             api_key=self._api_key, base_url=self._base_url,
-            timeout=_httpx.Timeout(seconds, connect=_openai.DEFAULT_TIMEOUT.connect),
+            # Il TIPO si chiede all'SDK, come i numeri: `openai` si appoggia a
+            # `httpx2`, che dalla 2.17.0 (30/11/2026) rifiuta un
+            # `httpx.Timeout` con `TypeError`. Qui si costruisce all'avvio,
+            # quindi quel rifiuto fermava l'add-on intero.
+            timeout=type(_openai.DEFAULT_TIMEOUT)(
+                seconds, connect=_openai.DEFAULT_TIMEOUT.connect),
             max_retries=0 if self._local else _openai.DEFAULT_MAX_RETRIES,
         )
 

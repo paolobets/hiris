@@ -9,7 +9,7 @@ import logging
 import time
 from unittest.mock import AsyncMock, MagicMock
 
-import httpx
+import openai
 import pytest
 
 from hiris.app.backends.openai_compat_runner import OpenAICompatRunner
@@ -17,16 +17,32 @@ from hiris.app.claude_runner import RunnerBackendError
 
 
 def test_init_openai_cloud_does_not_raise(tmp_path):
-    """Cloud variant (local=False) must construct a valid httpx.Timeout."""
+    """Cloud variant (local=False) must construct a valid SDK timeout."""
     runner = OpenAICompatRunner(
         base_url="https://api.openai.com/v1",
         api_key="sk-test",
     )
-    assert isinstance(runner._client.timeout, httpx.Timeout)
+    assert isinstance(runner._client.timeout, type(openai.DEFAULT_TIMEOUT))
+
+
+def test_il_timeout_e_del_tipo_che_l_sdk_dichiara():
+    """Il client si costruisce col tipo di timeout dell'SDK, non con quello di
+    una libreria HTTP scelta da noi.
+
+    `openai` si appoggia a `httpx2`, e fino a `httpx2` 2.16 un
+    `httpx.Timeout` passava lo stesso. Dalla 2.17.0 (30/11/2026) solleva
+    `TypeError`: misurato il 29/12/2026 con `openai` fermo alla 3.1.0. Il
+    runner si costruisce dentro `_on_startup`, quindi l'add-on ricostruito
+    non si sarebbe avviato.
+
+    Mutazione: rimettere `httpx.Timeout` in `apply_timeout` -- rossa anche
+    con una `httpx2` vecchia, che lo accetterebbe."""
+    runner = OpenAICompatRunner(base_url="https://api.openai.com/v1", api_key="sk-test")
+    assert type(runner._client.timeout) is type(openai.DEFAULT_TIMEOUT)
 
 
 def test_init_ollama_local_does_not_raise(tmp_path):
-    """Ollama variant (local=True) must construct a valid httpx.Timeout.
+    """Ollama variant (local=True) must construct a valid SDK timeout.
 
     Il numero NON viene piu' da `OLLAMA_REQUEST_TIMEOUT`: lo passa il
     chiamante, che lo legge dall'archivio (`ollama.timeout_s`) -- la stessa
@@ -40,7 +56,7 @@ def test_init_ollama_local_does_not_raise(tmp_path):
         local=True, read_model=lambda: "llama3.1:8b",
         timeout_s=90,
     )
-    assert isinstance(runner._client.timeout, httpx.Timeout)
+    assert isinstance(runner._client.timeout, type(openai.DEFAULT_TIMEOUT))
     assert runner._client.timeout.read == 90.0
 
 

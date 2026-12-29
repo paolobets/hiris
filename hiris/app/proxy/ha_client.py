@@ -476,6 +476,17 @@ def _identifiers(raw) -> list[str]:
     return sorted(v for v in raw if isinstance(v, str) and v)
 
 
+async def _receive_json(ws, timeout: float):
+    """Il prossimo messaggio, entro `timeout` secondi.
+
+    `asyncio.timeout` e non `asyncio.wait_for`: in Python 3.11 `wait_for`
+    perde una cancellazione che arriva quando la risposta e' gia' pronta, e il
+    ciclo del websocket non si ferma piu' (misurato il 29/12/2026).
+    """
+    async with asyncio.timeout(timeout):
+        return await ws.receive_json()
+
+
 class HAClient:
     def __init__(self, base_url: str, token: str) -> None:
         self._base_url = base_url.rstrip("/")
@@ -1706,7 +1717,7 @@ class HAClient:
                     await ws.send_json(payload)
                 awaited = set(range(1, len(commands) + 1))
                 while awaited:
-                    msg = await asyncio.wait_for(ws.receive_json(), timeout=timeout)
+                    msg = await _receive_json(ws, timeout)
                     msg_id = msg.get("id")
                     if msg_id in awaited:
                         replies[msg_id - 1] = msg
@@ -2773,11 +2784,11 @@ class HAClient:
     async def _authenticate(self, ws) -> str | None:
         """`None` se Home Assistant ha accettato il gettone, altrimenti cio'
         che ha scritto nel rifiuto."""
-        auth_req = await asyncio.wait_for(ws.receive_json(), timeout=AUTH_MESSAGE_TIMEOUT_S)
+        auth_req = await _receive_json(ws, AUTH_MESSAGE_TIMEOUT_S)
         if auth_req.get("type") == "auth_required":
             token = self._headers["Authorization"].removeprefix("Bearer ")
             await ws.send_json({"type": "auth", "access_token": token})
-            auth_resp = await asyncio.wait_for(ws.receive_json(), timeout=AUTH_MESSAGE_TIMEOUT_S)
+            auth_resp = await _receive_json(ws, AUTH_MESSAGE_TIMEOUT_S)
             if auth_resp.get("type") != "auth_ok":
                 return str(auth_resp.get("message") or auth_resp.get("type"))
         return None
