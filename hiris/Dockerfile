@@ -84,7 +84,38 @@ RUN pip3 install --no-cache-dir -r /tmp/requirements.txt
 #      le riprese e dichiara il turno troncato (Tappa 8, Task 11). Se la CLI
 #      cambia forma, il ponte torna a chiamare «riuscito» la coda di una
 #      risposta. Ultima misura dal vivo: 2.1.300, 15/10/2026 (P7). Sui finti
-#      della nuvola: 2.1.316, 01/11/2026 (la voce qui sotto).
+#      della nuvola: 2.1.316, 01/11/2026. Dal PC: 2.1.358, 29/12/2026.
+# 29 dicembre 2026 — alzata da 2.1.316 a **2.1.358**, per scelta del
+# proprietario prima di pubblicare la 3.83.2 («aggiorna anche i componenti»).
+# `npm view` da' la 2.1.358 come ultima pubblicata.
+#
+# Cercate nel CHANGELOG ufficiale della CLI (il 29/12/2026, dalla 2.1.317 alla
+# 2.1.358) le righe che nominano le opzioni che il ponte usa. Quelle che contano:
+#   - 2.1.353: con `--tools ""` il modello non scrive piu' chiamate e risultati
+#     inventati;
+#   - 2.1.327: `claude -p` non resta piu' appeso prima della prima richiesta
+#     quando le impostazioni di un modello non arrivano;
+#   - 2.1.333 e 2.1.337: `--tools` e `--allowedTools` fermano l'avvio su certi
+#     elenchi dati come piu' valori (il ponte da' un valore solo);
+#   - 2.1.332: i gettoni possono portare `oat02-` oltre a `oat01-`;
+#   - 2.1.347 (rompe): con `CLAUDE_CONFIG_DIR` le istruzioni di `~/.claude` non
+#     si caricano piu' (il ponte non ne usa).
+# Misurato il 29/12/2026 dal PC, col modello vero (`sonnet`), l'argv di
+# `_chat_claude_args` e un server MCP finto con il catalogo di HIRIS, sulla
+# 2.1.316 e sulla 2.1.358:
+#   - server `hiris` `connected`, dodici strumenti, tutti `mcp__hiris__`, una
+#     chiamata a `mcp__hiris__search` arrivata al server, `num_turns` 2;
+#   - senza strumenti: nessun server, nessuno strumento, rc 0, zero riprese;
+#   - al tetto di token: un evento `user` con `isSynthetic: true` per ogni
+#     ripresa, tre sulle due versioni; `read_stream` ne conta 3. Con le riprese
+#     esaurite: rc 1, `is_error` vero, `terminal_reason` `api_error`;
+#   - nell'evento `result` due chiavi in piu', `credential_expires_at` e
+#     `written_at`, che `agent/runner` non legge.
+# L'avvio della CLI su Alpine lo prova la costruzione dell'immagine.
+#
+# **Ripiego dichiarato: la 2.1.283**, l'ultima LETTA dentro il container
+# (28/09/2026), finche' il passo 4 non legge la 2.1.358 da `GET /api/health`.
+#
 # 1 novembre 2026 — alzata da 2.1.308 a **2.1.316**, per scelta del
 # proprietario prima di pubblicare la 3.83.0 («Aggiorna la cli»). `npm view`
 # dava 2.1.309, .310, .311, .312, .314, .315 e .316 (31/10/2026 alle 00:42
@@ -607,7 +638,7 @@ RUN pip3 install --no-cache-dir -r /tmp/requirements.txt
 # esce niente verso nessuno -- e' la rete che il 22/09 e' mancata al
 # reperto A-2, dove una verifica non provabile e' arrivata in produzione.
 RUN apk add --no-cache nodejs npm libgcc libstdc++ ripgrep \
-    && npm install -g @anthropic-ai/claude-code@2.1.316 \
+    && npm install -g @anthropic-ai/claude-code@2.1.358 \
     && npm cache clean --force \
     && mkdir -p /usr/lib/hiris \
     && ln -sf "$(command -v claude)" /usr/lib/hiris/claude \
